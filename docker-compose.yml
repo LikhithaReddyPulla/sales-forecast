@@ -1,0 +1,40 @@
+version: '3.9'
+
+services:
+  # ── FastAPI Backend ────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: forecast-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: sqlite:///./sales_forecast.db
+      CORS_ORIGINS: http://localhost:8501,http://0.0.0.0:8501
+      DEBUG: "false"
+    volumes:
+      - ./backend:/app
+      - backend_data:/app/data
+      - backend_models:/app/saved_models
+
+  # ── Streamlit Frontend ─────────────────────────────────────────────────
+  streamlit:
+    build:
+      context: ./streamlit
+      dockerfile: Dockerfile
+    container_name: forecast-streamlit
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    environment:
+      API_URL: http://backend:8000
+    depends_on:
+      - backend
+    volumes:
+      - ./streamlit:/app
+
+volumes:
+  backend_data:
+  backend_models:
